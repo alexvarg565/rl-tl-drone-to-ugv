@@ -1,10 +1,41 @@
 # Cross-Domain Reinforcement Learning for UAV-to-UGV Navigation
 
-A simulation-based reinforcement learning project comparing **Proximal Policy Optimization (PPO)**, **Soft Actor-Critic (SAC)**, and **Twin Delayed DDPG (TD3)** on a simplified two-dimensional navigation task.
+A Python robotics and reinforcement learning project investigating whether a policy learned by a simulated aerial vehicle can help train a ground vehicle. It combines **PPO, SAC, and TD3 experiments** in Gymnasium and Stable-Baselines3 with a tested foundation for reproducible navigation simulation.
 
-The project investigates whether initializing a ground-vehicle (UGV) policy with weights learned by an aerial-vehicle (UAV) policy can improve subsequent UGV training. The original experiments compare agents trained from scratch against agents initialized with transferred UAV policy weights.
+The original experiments compare UGV agents trained from scratch against agents initialized with UAV policy weights. The recorded results show **no demonstrated transfer-learning advantage**. A separate modular UAV environment now supports randomized navigation tasks; no trained agents or learning-performance results are claimed for that new environment.
 
-> **Project Status:** Original experiment preserved; code-quality and testing improvements are in progress. These are simplified point-navigation environments, not obstacle-avoidance or high-fidelity robotics simulations.
+> **Portfolio scope: complete through Phase 2.2; further development paused.** The original experiments and results are preserved. The Phase 2.2 baseline includes **242 automated tests**, immutable scenarios, geometry validation, seeded generation, and `DroneNavigationEnv`. These are simplified planar simulations without runtime obstacle avoidance or real-world deployment validation.
+
+| Completed work | Evidence |
+|---|---|
+| Original RL experiments | Nine training entry points: UAV, UGV baseline, and UGV transfer for PPO/SAC/TD3 |
+| Transfer and evaluation pipeline | Strict policy-weight loading, recorded metrics, and existing comparison plots |
+| Modular navigation foundation | Shared immutable scenarios, reproducible start/goal generation, bounded UAV observations, and tested episode rules |
+
+## Recorded Results at a Glance
+
+PPO and SAC baseline and transfer agents reached the goal in the recorded fixed scenario. Both TD3 agents exited the world bounds. These measurements cover **10 deterministic episodes per agent on the same task**, not independent scenarios or training seeds; they do not establish improved sample efficiency or generalization from transfer.
+
+![Baseline vs. Transfer Average Reward — historical fixed-scenario evaluation](results/plots/baseline_vs_transfer_reward.png)
+
+See the [full results and remaining plots](#historical-results), [recorded metrics](results/evaluation_results.csv), and [evaluation methodology](results/evaluation_summary.md).
+
+## Quick Start
+
+Use Python **3.12** and run commands from the repository root. Follow [Installation](#installation) to clone the repository and create and activate a virtual environment, then:
+
+```bash
+python -m pip install -r requirements-dev.txt
+python -m pytest tests/ -q
+```
+
+Try one reproducible UAV reset and step without training or saved model files:
+
+```bash
+python -c "from src.envs.navigation import DroneNavigationEnv; env = DroneNavigationEnv(); obs, info = env.reset(seed=42); print('Reset:', obs); obs, reward, terminated, truncated, info = env.step([0.0, 0.0]); print('Step:', info); env.close()"
+```
+
+The plots above are already saved in the repository. Historical training and model evaluation are optional workflows described below; they use the original environments.
 
 ---
 
@@ -22,18 +53,19 @@ The goal is to compare UGV baseline and transfer performance and study whether p
 
 ## Key Features
 
-- Custom Gymnasium UAV and UGV navigation environments
+- Original custom Gymnasium UAV and UGV environments for the recorded experiments
 - PPO, SAC, and TD3 training scripts using Stable-Baselines3
 - UGV training from scratch and UAV-to-UGV policy-weight initialization
 - Automated tests for environment behavior and policy-weight transfer
 - Evaluation of reward, success rate, episode length, and out-of-bounds rate
 - CSV-based result plotting and documented historical evaluation results
+- Separate `DroneNavigationEnv` with seeded scenarios, configurable dynamics, bounded float32 observations, and explicit termination/truncation handling
 
 ---
 
-## Environment Design
+## Original Experiment Environment Design
 
-Both environments expose six observation values: **X position, Y position, X velocity, Y velocity, goal X, and goal Y**. Each action has two continuous values in the range `[-1, 1]`.
+The original `DroneEnv` and `UGVEnv` expose six observation values: **X position, Y position, X velocity, Y velocity, goal X, and goal Y**. Each action has two continuous values in the range `[-1, 1]`.
 
 ### UAV Environment
 
@@ -62,6 +94,18 @@ In both environments:
 - There are currently no obstacles or randomized starting positions and goals.
 
 These simplified environments were designed for initial comparisons between baseline and transfer-learning agents.
+
+## Modular Navigation Foundation (Phase 2.1–2.2)
+
+The separate [`src/envs/navigation/`](src/envs/navigation/) package preserves those experiment baselines while adding:
+
+- Frozen `Scenario`, `CircleObstacle`, and `ScenarioConfig` data structures with explicit geometry and clearance rules.
+- Reproducible start/goal generation using an explicit NumPy RNG and a bounded sampling budget.
+- `DroneNavigationEnv`: planar X/Y acceleration controls, configurable timestep and speed limits, randomized or fixed-scenario resets, and finite six-value observations.
+
+The scenario layer can describe fixed circular obstacles, but the UAV environment **rejects obstacle scenarios** until runtime collision handling exists. It has no sensors or rendering. The historical training scripts do not use it, and the saved evaluation results do not measure it.
+
+See the [navigation architecture](docs/navigation_architecture.md) for equations, interfaces, and design decisions, and [project notes](docs/project_notes.md) for the experimental history. Heading-based UGV navigation remains outside this portfolio snapshot's completed scope.
 
 ---
 
@@ -93,7 +137,11 @@ rl-tl-drone-to-ugv/
 ├── src/
 │   ├── envs/
 │   │   ├── drone_env.py
-│   │   └── ugv_env.py
+│   │   ├── ugv_env.py
+│   │   └── navigation/
+│   │       ├── __init__.py
+│   │       ├── scenarios.py
+│   │       └── drone.py
 │   │
 │   ├── train/
 │   │   ├── train_drone_ppo.py
@@ -116,7 +164,10 @@ rl-tl-drone-to-ugv/
 ├── tests/
 │   ├── test_drone_env.py
 │   ├── test_ugv_env.py
-│   └── test_transfer_utils.py
+│   ├── test_transfer_utils.py
+│   ├── test_scenarios.py
+│   ├── test_scenario_generation.py
+│   └── test_drone_navigation.py
 │
 ├── results/
 │   ├── evaluation_results.csv
@@ -128,7 +179,8 @@ rl-tl-drone-to-ugv/
 │       └── success_rate_comparison.png
 │
 ├── docs/
-│   └── project_notes.md
+│   ├── project_notes.md
+│   └── navigation_architecture.md
 │
 └── configs/
 ```
@@ -186,6 +238,8 @@ python -m pip install -r requirements-dev.txt
 
 Run these commands from the repository root.
 
+These entry points train the **original** fixed-scenario environments. They do not train `DroneNavigationEnv` or reproduce new modular-environment results.
+
 Train the corresponding UAV model before running its UGV transfer script. Training saves model artifacts under `models/`.
 
 ### 1. UAV Training
@@ -222,9 +276,9 @@ python -m src.train.train_ugv_td3_transfer
 
 ## Testing
 
-The repository includes automated tests for the UAV and UGV environments and the PPO, SAC, and TD3 policy-weight transfer utilities.
+The Phase 2.2 baseline includes tests for the original environments and transfer utilities, shared scenarios, and the new UAV environment.
 
-The current test suite contains **19 passing tests**.
+Its **242 tests** comprise 19 original environment/transfer tests, 123 scenario tests, and 100 modular UAV tests. Later local drafts are outside this snapshot and may add tests to a working-tree run.
 
 Tests cover:
 
@@ -235,6 +289,8 @@ Tests cover:
 - Episode truncation
 - Policy-weight copying for PPO, SAC, and TD3
 - Missing-model error handling
+- Immutable scenario data, geometry validation, clearance edge cases, and seeded generation
+- Modular UAV reset replay, configurable motion, finite terminal observations, and invalid-input handling
 
 Run all tests using:
 
@@ -324,7 +380,7 @@ For more details, see [`results/evaluation_summary.md`](results/evaluation_summa
 
 **Baseline vs. Transfer Average Reward**
 
-![Baseline vs. Transfer Reward](results/plots/baseline_vs_transfer_reward.png)
+The existing comparison plot is displayed [near the top of this README](#recorded-results-at-a-glance).
 
 **Success Rate Comparison**
 
@@ -372,7 +428,7 @@ Repeated evaluation episodes therefore test the same navigation scenario rather 
 
 ### Simplified Robot Dynamics
 
-The UAV and UGV are represented using simplified two-dimensional navigation models.
+The original UAV and UGV and the modular UAV use simplified two-dimensional navigation models. In the Phase 2.2 portfolio scope, the original UGV's controls independently update X/Y velocity rather than simulating heading-based steering.
 
 The environments do not yet include:
 
@@ -396,38 +452,21 @@ Successful parameter transfer does not necessarily imply improved learning perfo
 
 ### Model Artifacts
 
-Training is required to generate the expected model checkpoints before running the evaluator. The original public source snapshot does not include the trained model archives.
+Trained model archives are not tracked in Git (`models/*.zip` is ignored), so a fresh clone does not include them. Train the original models or supply compatible archives before running model evaluation. Local model files are not evidence that a clean checkout can reproduce the historical measurements.
 
 ---
 
-## Future Improvements
+## Future Work
 
-The original experiment and its results will remain preserved while future versions introduce more advanced robotics and reinforcement learning functionality.
+Development is paused after Phase 2.2. The following work is outside this portfolio snapshot's completed scope:
 
-### Phase 2 — Advanced Navigation Environments
+- Heading-based UGV navigation with longitudinal acceleration and yaw-rate control.
+- Runtime obstacle collisions, obstacle sensing, and sensor uncertainty.
+- Navigation visualization and trajectory playback.
+- Training on the modular environments with multiple independent seeds, held-out scenarios, learning curves, and comparisons of zero-shot transfer, fine-tuning, and shared representations.
+- Potential ROS 2 adapters and higher-fidelity simulation, with explicit coordinate frames and control semantics.
 
-- Randomize starting positions and goal locations
-- Introduce obstacles and collision detection
-- Improve UGV movement using more realistic vehicle dynamics
-- Add navigation visualization and trajectory rendering
-- Expand observation and reward design
-
-### Phase 3 — Reinforcement Learning Experiments
-
-- Retrain PPO, SAC, and TD3 on the revised environments
-- Introduce controlled random seeds
-- Compare performance across multiple navigation scenarios
-- Evaluate zero-shot transfer and transfer fine-tuning
-- Record learning curves and convergence behavior
-- Measure transfer-learning effectiveness more rigorously
-
-### Longer-Term Improvements
-
-- Explore ROS 2 integration
-- Test policies in higher-fidelity simulation environments
-- Add navigation demonstrations and videos
-- Expand automated testing and continuous integration
-- Improve experiment configuration and reproducibility
+Future experiments should retain the original results and report new measurements separately.
 
 ---
 

@@ -57,9 +57,23 @@ Completed improvements include:
 - Enforced strict policy parameter loading
 - Added development dependencies and documented the tested environment
 
-The automated test suite currently contains 19 passing tests.
+Phase 1 established 19 passing automated tests for the original environments and transfer utilities.
 
 These tests verify implementation behavior but do not reproduce the original model-training results.
+
+## Portfolio Snapshot — Complete Through Phase 2.2
+
+Development is paused at Phase 2.2 for this portfolio snapshot. The original
+experiments remain preserved; the separate `src/envs/navigation/` package adds
+immutable scenarios, geometry validation, seeded start/goal generation, and
+`DroneNavigationEnv` with configurable planar dynamics and bounded observations.
+
+The Phase 2.2 baseline has 242 tests: 19 original tests, 123 scenario tests, and
+100 modular UAV tests. No trained agents or performance results are claimed for
+the new environment. It rejects obstacle scenarios and has no sensors or rendering.
+The detailed [navigation architecture](navigation_architecture.md) preserves the
+interfaces and design reasoning. Phase 2.3 development is deferred and outside
+the current release.
 
 ## Main Results
 
@@ -83,7 +97,7 @@ The TD3 results indicate that further investigation of training configuration, e
 
 These findings motivate more rigorous experiments using varied scenarios and multiple independent training seeds.
 
-## Known Limitations
+## Original Experiment Limitations
 
 - Fixed starting conditions and goals
 - No obstacles or collision avoidance
@@ -100,7 +114,7 @@ The project remains a simulation-based research prototype and is not intended fo
 
 ### Phase 2 — Advanced Navigation Environments
 
-- Introduce randomized starting positions and goals
+- Extend the completed scenario generation and modular UAV foundation
 - Implement obstacles and collision detection
 - Improve the UGV movement model
 - Add navigation visualization and trajectory recording
