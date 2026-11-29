@@ -1,5 +1,9 @@
 # Navigation System Architecture
 
+> **Portfolio snapshot:** completed scope ends at Phase 2.2, with scenario
+> generation and `DroneNavigationEnv`. Phase 2.3 UGV development is deferred
+> and outside the current release.
+
 ## Purpose
 
 Develop a configurable UAV and UGV navigation simulation for reinforcement learning and cross-domain transfer experiments.
@@ -241,19 +245,24 @@ Actions control acceleration along the X and Y axes.
 
 This is a simplified planar navigation model, not a complete three-dimensional flight simulation.
 
-## UGV Environment
+## Planned UGV Environment — Phase 2.3
 
-The new UGV environment will model a ground vehicle using heading-based movement.
+Phase 2.3 development is deferred and outside the current release.
+`UGVNavigationEnv`, its package export, and its tests are not included in the
+published Phase 2.2 portfolio release.
 
-State variables include:
+The planned environment would use a simple planar, heading-based unicycle model
+with physical state `[x, y, heading, forward_speed]`. Normalized actions in
+`[-1, 1]` would command longitudinal acceleration and yaw rate directly, rather
+than world-X/Y acceleration or a steering angle. Motion would follow the vehicle's
+heading, with zero heading facing positive X and positive rotation counterclockwise.
 
-- X and Y position
-- Heading angle
-- Forward speed
-
-Actions control throttle and steering.
-
-Unlike the original implementation, steering will change vehicle orientation instead of directly modifying Y velocity.
+The proposed update would clip signed forward speed, wrap heading into
+`[-pi, pi)`, then update X and Y using the new speed and heading. This would allow
+braking, reverse movement, and rotation in place. Shared scenario generation and
+validation would support reproducible randomized and fixed-scenario resets.
+These are planned design choices, not released functionality or trained-agent
+results.
 
 ## Observations and Transfer Learning
 
